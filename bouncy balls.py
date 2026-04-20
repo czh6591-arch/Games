@@ -36,10 +36,19 @@ class FlyingCircle:
             self.rect.y += self.speed_y
             
             if self.circle_type == 'blue':
-                if self.rect.x < 0 or (self.rect.x + self.rect.w) > size[0]:
-                    self.speed_x *= -1
-                if self.rect.y < 0 or (self.rect.y + self.rect.h) > size[1]:
-                    self.speed_y *= -1
+                if self.rect.x < 0:
+                    self.rect.x = 0
+                    self.speed_x = abs(self.speed_x)
+                elif (self.rect.x + self.rect.w) > size[0]:
+                    self.rect.x = size[0] - self.rect.w
+                    self.speed_x = -abs(self.speed_x)
+                
+                if self.rect.y < 0:
+                    self.rect.y = 0
+                    self.speed_y = abs(self.speed_y)
+                elif (self.rect.y + self.rect.h) > size[1]:
+                    self.rect.y = size[1] - self.rect.h
+                    self.speed_y = -abs(self.speed_y)
             
             elif self.circle_type == 'yellow':
                 if self.rect.x < -20:
@@ -73,13 +82,15 @@ class FlyingCircle:
         target.blit(self.image, self.rect.topleft)
 
 def spawn_ball_from_mouse(mouse_pos):
+    ball_radius = 10
     while True:
         angle = random.uniform(0, math.pi * 2)
         distance = random.uniform(20, 150)
         x = mouse_pos[0] + math.cos(angle) * distance
         y = mouse_pos[1] + math.sin(angle) * distance
         
-        if 0 <= x <= size[0] and 0 <= y <= size[1]:
+        if (ball_radius <= x <= size[0] - ball_radius and 
+            ball_radius <= y <= size[1] - ball_radius):
             break
     
     base_angle = math.degrees(math.atan2(y - mouse_pos[1], x - mouse_pos[0]))
