@@ -1,6 +1,86 @@
 import pygame, sys
 from math import sin, cos, tan, pi
 
+def auto_complete_parentheses(expr):
+    """自动补全缺失的右括号"""
+    balance = 0
+    for char in expr:
+        if char == '(':
+            balance += 1
+        elif char == ')':
+            balance -= 1
+    
+    if balance > 0:
+        expr += ')' * balance
+    return expr
+
+def auto_insert_multiplication(expr):
+    """自动添加省略的乘号"""
+    functions = ['sin(', 'cos(', 'tan(']
+    result = []
+    i = 0
+    n = len(expr)
+    
+    # 用于跟踪前一个标记的类型
+    prev_type = None
+    
+    while i < n:
+        # 检查当前位置是否是函数名开始
+        is_function = False
+        for func in functions:
+            if i + len(func) <= n and expr[i:i+len(func)] == func:
+                # 这是一个函数
+                # 检查前一个标记是否需要乘号
+                if prev_type in ['digit', ')', 'pi']:
+                    result.append('*')
+                
+                result.append(func)
+                prev_type = 'function'
+                i += len(func)
+                is_function = True
+                break
+        
+        if is_function:
+            continue
+        
+        # 检查当前位置是否是 'pi'
+        if i + 2 <= n and expr[i:i+2] == 'pi':
+            # 检查前一个标记是否需要乘号
+            if prev_type in ['digit', ')']:
+                result.append('*')
+            
+            result.append('pi')
+            prev_type = 'pi'
+            i += 2
+            continue
+        
+        # 普通字符
+        current_char = expr[i]
+        
+        # 检查当前字符类型
+        if current_char.isdigit():
+            current_type = 'digit'
+            # 检查是否需要在数字前添加乘号
+            if prev_type in [')', 'pi']:
+                result.append('*')
+        elif current_char == ')':
+            current_type = ')'
+        elif current_char == '(':
+            current_type = '('
+            # 检查是否需要在 '(' 前添加乘号
+            if prev_type in ['digit', ')', 'pi']:
+                result.append('*')
+        elif current_char in '+-*/':
+            current_type = 'operator'
+        else:
+            current_type = 'other'
+        
+        result.append(current_char)
+        prev_type = current_type
+        i += 1
+    
+    return ''.join(result)
+
 pygame.init()
 screen = pygame.display.set_mode((500,500))
 pygame.display.set_caption('Calc')
@@ -83,7 +163,10 @@ while True:
 				veq = ''
 			elif h == '=':
 				try:
-					veq = str(eval(eq))
+					# 先添加省略的乘号，再补全括号
+					processed_eq = auto_insert_multiplication(eq)
+					processed_eq = auto_complete_parentheses(processed_eq)
+					veq = str(eval(processed_eq))
 					ANS = veq
 				except Exception as e:
 					veq = 'Error'
