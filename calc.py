@@ -1,8 +1,8 @@
 import pygame, sys
-from math import sin, cos, tan, pi
+from math import sin, cos, tan, asin, acos, atan, pi, log10, floor
 
 pygame.init()
-screen = pygame.display.set_mode((500,500))
+screen = pygame.display.set_mode((500,580))
 pygame.display.set_caption('Calc')
 gui_font = pygame.font.Font(None, 30)
 bigger_gui_font = pygame.font.Font(None, 70)
@@ -54,10 +54,60 @@ class Button:
 			self.dynamic_elevation = self.elevation
 			self.top_color = '#475F77'
 
+def format_result(result):
+	result_str = str(result)
+	is_negative = result_str.startswith('-')
+	abs_str = result_str[1:] if is_negative else result_str
+	
+	if 'e' in abs_str.lower():
+		parts = abs_str.lower().split('e')
+		mantissa = parts[0]
+		exponent = parts[1]
+		if '.' in mantissa:
+			integer_part = mantissa.split('.')[0]
+			decimal_part = mantissa.split('.')[1]
+			if len(decimal_part) > 8:
+				decimal_part = decimal_part[:8]
+				mantissa = integer_part + '.' + decimal_part
+		formatted = mantissa + 'e' + exponent
+		return '-' + formatted if is_negative else formatted
+	
+	abs_result = abs(result)
+	
+	if isinstance(result, float) or isinstance(result, int):
+		if abs_result >= 1e8 or (abs_result < 1e-8 and abs_result != 0):
+			if abs_result == 0:
+				return '0'
+			exponent = int(floor(log10(abs_result)))
+			mantissa = abs_result / (10 ** exponent)
+			mantissa_str = f"{mantissa:.8f}"
+			if '.' in mantissa_str:
+				int_part = mantissa_str.split('.')[0]
+				dec_part = mantissa_str.split('.')[1].rstrip('0')
+				if dec_part:
+					if len(dec_part) > 8:
+						dec_part = dec_part[:8]
+					mantissa_str = int_part + '.' + dec_part
+				else:
+					mantissa_str = int_part
+			exponent_sign = '+' if exponent >= 0 else ''
+			formatted = mantissa_str + 'e' + exponent_sign + str(exponent)
+			return '-' + formatted if is_negative else formatted
+	
+	if '.' in abs_str:
+		integer_part = abs_str.split('.')[0]
+		decimal_part = abs_str.split('.')[1]
+		if len(decimal_part) > 10:
+			decimal_part = decimal_part[:10]
+			formatted = integer_part + '.' + decimal_part + '...'
+			return '-' + formatted if is_negative else formatted
+	
+	return result_str
+
 lst = []
 i = 200
 ANS = '0'
-for num, title in enumerate(['AC','ANS','sin(','tan(','cos(','pi','1','2','3','+','-','4','5','6','*','/','7','8','9','**','//','0','(',')','=']):
+for num, title in enumerate(['AC','ANS','sin(','cos(','tan(','asin(','acos(','atan(','pi','.','1','2','3','+','-','4','5','6','*','/','7','8','9','**','//','0','(',')','=']):
 	i += 50 if not num%5 else 0
 	lst.append(Button(title, 50, 40, ((100+(50*(num%5))+(10*(num%5))), i), 6))
 
@@ -83,8 +133,9 @@ while True:
 				veq = ''
 			elif h == '=':
 				try:
-					veq = str(eval(eq))
-					ANS = veq
+					result = eval(eq)
+					veq = format_result(result)
+					ANS = str(result)
 				except Exception as e:
 					veq = 'Error'
 				eq = ''
@@ -92,6 +143,21 @@ while True:
 			elif h == 'ANS':
 				veq += ANS
 				eq += ANS
+			elif h == '.':
+				import re
+				last_num_match = re.search(r'(\d+\.?\d*)$', eq)
+				if last_num_match:
+					last_num = last_num_match.group(1)
+					if '.' not in last_num:
+						eq += h
+						veq += h
+						if len(veq) > 12:
+							veq = veq[1:]
+				else:
+					eq += h
+					veq += h
+					if len(veq) > 12:
+						veq = veq[1:]
 			else:
 				eq += h
 				veq += h
