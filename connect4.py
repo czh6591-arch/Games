@@ -327,30 +327,32 @@ while True:
 	pygame.draw.rect(screen, (240, 240, 240), panel_rect)
 	pygame.draw.line(screen, (0,0,0), (0, 600), (700, 600), 2)
 	
-	# 显示道具状态 - 使用更小的字体，更紧凑的布局
-	swap_text = f"Q: 交换列 {'[已用]' if power_ups['swap']['used'] else '[可用]'}"
+	# 显示道具状态 - 简化文字，避免重叠
+	swap_text = f"Q: 交换 {'[已用]' if power_ups['swap']['used'] else '[可用]'}"
 	swap_color = (150, 150, 150) if power_ups['swap']['used'] else (0, 0, 0)
 	if power_ups['swap']['active']:
 		swap_color = (255, 150, 0)
 	swap_surface = small_font.render(swap_text, True, swap_color)
 	screen.blit(swap_surface, (20, 610))
 	
-	delete_text = f"W: 删除列 {'[已用]' if power_ups['delete']['used'] else '[可用]'}"
+	delete_text = f"W: 删除 {'[已用]' if power_ups['delete']['used'] else '[可用]'}"
 	delete_color = (150, 150, 150) if power_ups['delete']['used'] else (0, 0, 0)
 	if power_ups['delete']['active']:
 		delete_color = (255, 150, 0)
 	delete_surface = small_font.render(delete_text, True, delete_color)
-	screen.blit(delete_surface, (200, 610))
+	screen.blit(delete_surface, (150, 610))
 	
-	push_text = f"E: 大力推动 {'[已用]' if power_ups['push']['used'] else '[可用]'}"
+	push_text = f"E: 推动 {'[已用]' if power_ups['push']['used'] else '[可用]'}"
 	push_color = (150, 150, 150) if power_ups['push']['used'] else (0, 0, 0)
 	push_surface = small_font.render(push_text, True, push_color)
-	screen.blit(push_surface, (380, 610))
+	screen.blit(push_surface, (280, 610))
 	
-	# 显示当前回合（右上角）
+	# 显示当前回合（右对齐，避免与道具提示重叠）
 	turn_text = f"回合: {'红方' if turn == 'r' else '蓝方'}"
 	turn_surface = small_font.render(turn_text, True, (255, 0, 0) if turn == 'r' else (0, 0, 255))
-	screen.blit(turn_surface, (560, 610))
+	# 获取文本宽度，计算右对齐位置
+	turn_width = turn_surface.get_width()
+	screen.blit(turn_surface, (680 - turn_width, 610))
 	
 	# 显示当前模式提示 - 使用多行显示避免文字过长
 	if power_ups['swap']['active']:
