@@ -245,12 +245,7 @@ def main_game_loop():
                 cur_rec = None
         
         if not cur_rec:
-            last_color = None
-            last_hidden = False
-            if len(rectangles) >= 2:
-                last_color = rectangles[-1].color
-                last_hidden = rectangles[-1].is_hidden
-            cur_rec = create_block(length, screen_height - 350, None, last_color)
+            cur_rec = create_block(length, screen_height - 350)
             rectangles.append(cur_rec)
             flicker_time = 0
         
