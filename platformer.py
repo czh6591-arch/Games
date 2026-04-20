@@ -105,44 +105,32 @@ def main():
 						velocity_y = JUMP_FORCE_NORMAL
 					in_air = True
 			if event.type == SPAWNPF and game and not PAUSED:
-				pygame.time.set_timer(SPAWNPF,random.randint(300, 900))
+				pygame.time.set_timer(SPAWNPF,random.randint(300, 700))
 				i = random.randint(0,10)
-				sp_pl = None
 				pl_width = random.randint(100, 230)
 				pl_x = random.randint(0, screen_width - pl_width) if pl_width < screen_width else 0
 				
 				if i == 10:
-					sp_pl = pygame.Rect(pl_x, 0, pl_width, 11)
+					new_platform = pygame.Rect(pl_x, 0, pl_width, 11)
+					platforms.append(new_platform)
 				elif i == 9:
-					sp_pl = pygame.Rect(pl_x, 0, pl_width, 9)
+					new_platform = pygame.Rect(pl_x, 0, pl_width, 9)
+					platforms.append(new_platform)
 				elif i == 8:
 					narrow_width = random.randint(50, 180)
 					narrow_x = random.randint(0, screen_width - narrow_width) if narrow_width < screen_width else 0
-					sp_pl = pygame.Rect(narrow_x, 0, narrow_width, 8)
+					new_platform = pygame.Rect(narrow_x, 0, narrow_width, 8)
+					platforms.append(new_platform)
 				elif i == 7:
-					sp_pl = pygame.Rect(pl_x, 0, pl_width, 12)
-				elif i == 6:
-					sp_pl = pygame.Rect(pl_x, 0, pl_width, 7)
-				
-				pl = pygame.Rect(pl_x, 0, pl_width, 10)
-				
-				game_platforms = [p for p in platforms if p.height not in [30, 7]]
-				game_platforms.sort(key=lambda p: p.y)
-				
-				if len(game_platforms) >= 2:
-					highest_pl = game_platforms[0]
-					if highest_pl.y > MAX_JUMP_HEIGHT // 2:
-						extra_width = random.randint(100, 230)
-						extra_x = random.randint(0, screen_width - extra_width) if extra_width < screen_width else 0
-						extra_pl = pygame.Rect(extra_x, 0, extra_width, 10)
-						platforms.append(extra_pl)
-				
-				if sp_pl:
-					if not sp_pl.colliderect(pl):
-						platforms.append(sp_pl)
-						if sp_pl.height == 7:
-							purple_platform_velocities[id(sp_pl)] = PURPLE_PLATFORM_SPEED if random.choice([True, False]) else -PURPLE_PLATFORM_SPEED
-				platforms.append(pl)
+					new_platform = pygame.Rect(pl_x, 0, pl_width, 12)
+					platforms.append(new_platform)
+				elif i == 6 or i == 5:
+					new_platform = pygame.Rect(pl_x, 0, pl_width, 7)
+					platforms.append(new_platform)
+					purple_platform_velocities[id(new_platform)] = PURPLE_PLATFORM_SPEED if random.choice([True, False]) else -PURPLE_PLATFORM_SPEED
+				else:
+					new_platform = pygame.Rect(pl_x, 0, pl_width, 10)
+					platforms.append(new_platform)
 			if event.type == SPAWNCIR and not PAUSED and location == 'game':
 				pygame.time.set_timer(SPAWNCIR,random.randint(5000,10000))
 				platforms.append(pygame.Rect(random.randint(0, screen_width), 0, 30, 30))
@@ -189,12 +177,75 @@ def main():
 			else:
 				player.x -= num
 		if game and location == 'game':
-			velocity_y += GRAVITY
-			player.y += velocity_y
+			for platform in platforms[:]:
+				if platform.height == 11:
+					platform.y += PLATFORM_SPEED_FAST
+				elif platform.height == 7:
+					platform.y += PLATFORM_SPEED_NORMAL
+					plat_id = id(platform)
+					if plat_id in purple_platform_velocities:
+						vel_x = purple_platform_velocities[plat_id]
+						platform.x += vel_x
+						if platform.x <= 0 or platform.x + platform.width >= screen_width:
+							purple_platform_velocities[plat_id] = -vel_x
+							if platform.x < 0:
+								platform.x = 0
+							elif platform.x + platform.width > screen_width:
+								platform.x = screen_width - platform.width
+				elif platform.height == 30:
+					platform.y += PLATFORM_SPEED_NORMAL
+				else:
+					platform.y += PLATFORM_SPEED_NORMAL
+				if platform.y >= screen_height:
+					try:
+						plat_id = id(platform)
+						if plat_id in purple_platform_velocities:
+							del purple_platform_velocities[plat_id]
+						platforms.remove(platform)
+					except ValueError:
+						pass
+
+		if game and location == 'game':
+			game_platforms = [p for p in platforms if p.height not in [30]]
+			game_platforms.sort(key=lambda p: p.y)
+			
+			if len(game_platforms) == 0:
+				extra_width = random.randint(120, 200)
+				extra_x = random.randint(0, screen_width - extra_width) if extra_width < screen_width else 0
+				extra_pl = pygame.Rect(extra_x, 0, extra_width, 10)
+				platforms.append(extra_pl)
+			else:
+				highest_y = game_platforms[0].y
+				if highest_y > MAX_JUMP_HEIGHT // 2:
+					extra_width = random.randint(120, 200)
+					extra_x = random.randint(0, screen_width - extra_width) if extra_width < screen_width else 0
+					extra_pl = pygame.Rect(extra_x, 0, extra_width, 10)
+					platforms.append(extra_pl)
+				
+				for i in range(len(game_platforms) - 1):
+					current_pl = game_platforms[i]
+					next_pl = game_platforms[i + 1]
+					gap = next_pl.y - current_pl.y
+					if gap > MAX_JUMP_HEIGHT:
+						extra_width = random.randint(120, 200)
+						extra_x = random.randint(0, screen_width - extra_width) if extra_width < screen_width else 0
+						extra_y = current_pl.y + (gap // 2)
+						extra_pl = pygame.Rect(extra_x, extra_y, extra_width, 10)
+						platforms.append(extra_pl)
 
 		landed = False
+		if game and location == 'game':
+			if in_air:
+				velocity_y += GRAVITY
+				player.y += velocity_y
+			else:
+				pass
+
 		for platform in platforms[:]:
-			if platform.colliderect(player):
+			player_rect = player.copy()
+			player_rect.y += 1
+			
+			if platform.colliderect(player_rect) or platform.colliderect(player):
 				if platform.height == 30:
 					try:
 						platforms.remove(platform)
@@ -207,36 +258,28 @@ def main():
 				elif platform.height == 12:
 					velocity_y = JUMP_FORCE_HIGH * 1.5
 					in_air = True
-				elif velocity_y > 0:
-					player.bottom = platform.top + 1
+				elif velocity_y >= 0:
+					player.bottom = platform.top
 					velocity_y = 0
 					in_air = False
 					landed = True
-			if game:
-				if platform.height == 11:
-					platform.y += 8
-				elif platform.height == 7:
-					platform.y += 3
-					plat_id = id(platform)
-					if plat_id in purple_platform_velocities:
-						vel_x = purple_platform_velocities[plat_id]
-						platform.x += vel_x
-						if platform.x <= 0 or platform.x + platform.width >= screen_width:
-							purple_platform_velocities[plat_id] = -vel_x
-							if platform.x < 0:
-								platform.x = 0
-							elif platform.x + platform.width > screen_width:
-								platform.x = screen_width - platform.width
-				else:
-					platform.y += 3
-				if platform.y >= screen_height:
-					try:
-						plat_id = id(platform)
-						if plat_id in purple_platform_velocities:
-							del purple_platform_velocities[plat_id]
-						platforms.remove(platform)
-					except ValueError:
-						pass
+
+		if game and location == 'game' and not landed:
+			if in_air:
+				pass
+			else:
+				standing_on_platform = False
+				for platform in platforms:
+					if platform.height not in [8, 30]:
+						check_rect = player.copy()
+						check_rect.y += 2
+						check_rect.height = 5
+						if check_rect.colliderect(platform):
+							standing_on_platform = True
+							break
+				if not standing_on_platform:
+					in_air = True
+					velocity_y = 1
 
 		if player.y >= screen_height:
 			game_over = True
