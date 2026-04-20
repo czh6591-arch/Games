@@ -2,7 +2,7 @@ import pygame, sys
 from math import sin, cos, tan, asin, acos, atan, pi
 
 pygame.init()
-screen = pygame.display.set_mode((500,500))
+screen = pygame.display.set_mode((500,580))
 pygame.display.set_caption('Calc')
 gui_font = pygame.font.Font(None, 30)
 bigger_gui_font = pygame.font.Font(None, 70)
