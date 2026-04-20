@@ -1,6 +1,28 @@
 
 import pygame, sys
 
+def get_chinese_font(size):
+	"""尝试获取支持中文的字体"""
+	try:
+		pygame.font.init()
+		font_names = ["simhei", "msyh", "simsun", "microsoftyahei", "fangsong", "STHeiti", "Arial Unicode MS"]
+		for name in font_names:
+			try:
+				font = pygame.font.SysFont(name, size)
+				test_surface = font.render("测试", True, (0, 0, 0))
+				return font
+			except:
+				continue
+		try:
+			font_path = pygame.font.match_font('simhei')
+			if font_path:
+				return pygame.font.Font(font_path, size)
+		except:
+			pass
+	except:
+		pass
+	return pygame.font.Font(None, size)
+
 
 def has_won_connect4(board):
 	"""Checks if game is over"""
@@ -127,10 +149,11 @@ power_ups = {
     'push': {'used': False, 'active': False}
 }
 
-font = pygame.font.Font(None, 36)
+font = get_chinese_font(36)
+small_font = get_chinese_font(24)
 
 for i in range(7):
-	rect = pygame.Rect((i*100,0), (i+100,size[1]))
+	rect = pygame.Rect((i*100,0), (100,size[1]))
 	rects.append(rect)
 
 board = [[" " for _ in range(7)] for i in range(6)]
@@ -257,10 +280,11 @@ while True:
 		highlight_rect = pygame.Rect((col*100, 0), (100, 600))
 		pygame.draw.rect(screen, (255, 100, 100), highlight_rect, 3)
 	
+	BOARD_HEIGHT = 600
 	for red in reds:
 		if red == falling:
 			red.y += 10
-			if (red.y+red.h) >= size[1]:
+			if (red.y+red.h) >= BOARD_HEIGHT:
 				falling = False
 				board = place_token(board, 'b' if turn == 'r' else 'r', x, reds)
 				x = False
@@ -279,7 +303,7 @@ while True:
 	for blue in blues:
 		if blue == falling:
 			blue.y += 10
-			if (blue.y+blue.h) >= size[1]:
+			if (blue.y+blue.h) >= BOARD_HEIGHT:
 				falling = False
 				board = place_token(board, 'b' if turn == 'r' else 'r', x, blues)
 				x = False
