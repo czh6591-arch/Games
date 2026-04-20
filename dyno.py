@@ -43,8 +43,9 @@ while True:
 			num = random.choice([30, 50])
 			
 			if score < 1500 and random.choice([True, False, False]):
-				air_y = screen_height - random.randint(190, 220)
-				air_obstacle = pygame.Rect((screen_width, air_y), (70, 30))
+				air_y = screen_height - random.randint(130, 150)
+				air_height = random.randint(100, 130)
+				air_obstacle = pygame.Rect((screen_width, air_y), (70, air_height))
 				obstacles.append(air_obstacle)
 			else:
 				obstacles.append(pygame.Rect((screen_width, screen_height-num),(50 if num == 30 else 30, num)))
