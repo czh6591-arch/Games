@@ -1,7 +1,23 @@
 
-import pygame, sys
+import pygame, sys, os
 
 pygame.init()
+
+def get_chinese_font(size):
+    font_paths = [
+        'C:/Windows/Fonts/msyh.ttc',
+        'C:/Windows/Fonts/simhei.ttf',
+        'C:/Windows/Fonts/simsun.ttc',
+        'C:/Windows/Fonts/simkai.ttf',
+    ]
+    for font_path in font_paths:
+        if os.path.exists(font_path):
+            try:
+                return pygame.font.Font(font_path, size)
+            except:
+                continue
+    return pygame.font.Font(None, size)
+
 screen = pygame.display.set_mode(screen_size:=(900,750))
 pygame.display.set_caption('microsoft paint the great')
 clock = pygame.time.Clock()
@@ -30,7 +46,7 @@ distance = (screen_size[0] - 300)//len(cols)
 pixels = []
 lines = []
 rectangles = []
-circles = []
+ellipses = []
 colors = []
 mode = 0
 pixel_size = 7
@@ -66,7 +82,7 @@ class Button:
 		pygame.draw.rect(screen, self.top_color, self.top_rect, border_radius=11)
 
 		if self.text:
-			font = pygame.font.Font(None, self.text_size)
+			font = get_chinese_font(self.text_size)
 			text_surf = font.render(self.text, True, self.text_color)
 			text_rect = text_surf.get_rect(center=self.top_rect.center)
 			screen.blit(text_surf, text_rect)
@@ -114,8 +130,8 @@ class Slider:
 		pygame.draw.rect(screen, (50, 50, 50), (self.x, self.y, self.width, self.height), border_radius=5)
 		pygame.draw.rect(screen, (200, 200, 200), (self.x + 2, self.y + 2, self.width - 4, self.height - 4), border_radius=3)
 		pygame.draw.rect(screen, (100, 100, 200), self.knob_rect, border_radius=5)
-		font = pygame.font.Font(None, 24)
-		text_surf = font.render(f'大小: {self.val}', True, (0,0,0))
+		font = get_chinese_font(20)
+		text_surf = font.render(f'大小: {self.val}', True, (255,255,255))
 		text_rect = text_surf.get_rect(center=(self.x + self.width // 2, self.y - 20))
 		screen.blit(text_surf, text_rect)
 
@@ -208,12 +224,11 @@ while True:
 			rectangles.append({'rect': pygame.Rect(rect_x, rect_y, rect_w, rect_h), 'col': current_color, 'width': pixel_size})
 			original_press_pos = None
 		elif mode == 4 and original_press_pos:
-			cx = (original_press_pos[0] + pos[0]) // 2
-			cy = (original_press_pos[1] + pos[1]) // 2
-			radius_x = abs(pos[0] - original_press_pos[0]) // 2
-			radius_y = abs(pos[1] - original_press_pos[1]) // 2
-			radius = max(radius_x, radius_y)
-			circles.append({'center': (cx, cy), 'radius': radius, 'col': current_color, 'width': pixel_size})
+			rect_x = min(original_press_pos[0], pos[0])
+			rect_y = min(original_press_pos[1], pos[1])
+			rect_w = abs(pos[0] - original_press_pos[0])
+			rect_h = abs(pos[1] - original_press_pos[1])
+			ellipses.append({'rect': pygame.Rect(rect_x, rect_y, rect_w, rect_h), 'col': current_color, 'width': pixel_size})
 			original_press_pos = None
 
 	screen.fill((77, 74, 66))
@@ -226,8 +241,9 @@ while True:
 		pygame.draw.line(surface, line['col'], line['line'][0], line['line'][1], line.get('width', 4))
 	for rect_obj in rectangles:
 		pygame.draw.rect(surface, rect_obj['col'], rect_obj['rect'], rect_obj.get('width', 4))
-	for circ in circles:
-		pygame.draw.circle(surface, circ['col'], circ['center'], circ['radius'], circ.get('width', 4))
+	for ell in ellipses:
+		if ell['rect'].width > 0 and ell['rect'].height > 0:
+			pygame.draw.ellipse(surface, ell['col'], ell['rect'], ell.get('width', 4))
 
 	on_canvas = 0 <= pos[0] < canvas_width and 0 <= pos[1] < canvas_height
 	if mode == 0:
@@ -250,12 +266,12 @@ while True:
 			pygame.draw.rect(surface, current_color, pygame.Rect(rect_x, rect_y, rect_w, rect_h), pixel_size)
 	elif mode == 4 and pygame.mouse.get_pressed()[0] and original_press_pos:
 		if on_canvas:
-			cx = (original_press_pos[0] + pos[0]) // 2
-			cy = (original_press_pos[1] + pos[1]) // 2
-			radius_x = abs(pos[0] - original_press_pos[0]) // 2
-			radius_y = abs(pos[1] - original_press_pos[1]) // 2
-			radius = max(radius_x, radius_y)
-			pygame.draw.circle(surface, current_color, (cx, cy), radius, pixel_size)
+			rect_x = min(original_press_pos[0], pos[0])
+			rect_y = min(original_press_pos[1], pos[1])
+			rect_w = abs(pos[0] - original_press_pos[0])
+			rect_h = abs(pos[1] - original_press_pos[1])
+			if rect_w > 0 and rect_h > 0:
+				pygame.draw.ellipse(surface, current_color, pygame.Rect(rect_x, rect_y, rect_w, rect_h), pixel_size)
 
 	for i, btn in enumerate(tool_buttons):
 		if i == current_tool:
@@ -275,7 +291,7 @@ while True:
 
 	pygame.draw.rect(screen, (0,0,0), (canvas_offset_x-2, canvas_offset_y-2, canvas_width+4, canvas_height+4), 2)
 
-	font = pygame.font.Font(None, 24)
+	font = get_chinese_font(22)
 	tool_texts = ['点', '直线', '方形', '圆形']
 	status_text = f'当前工具: {tool_texts[current_tool]} | 颜色: RGB{current_color} | 画笔大小: {pixel_size}'
 	status_surf = font.render(status_text, True, (255,255,255))
