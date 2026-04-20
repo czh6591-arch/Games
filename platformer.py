@@ -204,12 +204,26 @@ def main():
 						extra_pl = pygame.Rect(extra_x, extra_y, extra_width, 10)
 						platforms.append(extra_pl)
 
+		platform_standing_on = None
+		platform_move_dist = {}
+		
 		if game and location == 'game':
 			for platform in platforms[:]:
+				if platform.height not in [8, 30]:
+					check_rect = player.copy()
+					check_rect.y += 1
+					check_rect.height = 2
+					if check_rect.colliderect(platform):
+						platform_standing_on = platform
+						break
+
+		if game and location == 'game':
+			for platform in platforms[:]:
+				move_y = 0
 				if platform.height == 11:
-					platform.y += PLATFORM_SPEED_FAST
+					move_y = PLATFORM_SPEED_FAST
 				elif platform.height == 7:
-					platform.y += PLATFORM_SPEED_NORMAL
+					move_y = PLATFORM_SPEED_NORMAL
 					plat_id = id(platform)
 					if plat_id in purple_platform_velocities:
 						vel_x = purple_platform_velocities[plat_id]
@@ -221,7 +235,10 @@ def main():
 							elif platform.x + platform.width > screen_width:
 								platform.x = screen_width - platform.width
 				else:
-					platform.y += PLATFORM_SPEED_NORMAL
+					move_y = PLATFORM_SPEED_NORMAL
+				
+				platform_move_dist[id(platform)] = move_y
+				platform.y += move_y
 				
 				if platform.y >= screen_height:
 					try:
@@ -232,11 +249,16 @@ def main():
 					except ValueError:
 						pass
 
-		if game and location == 'game':
+		if game and location == 'game' and platform_standing_on:
+			plat_id = id(platform_standing_on)
+			if plat_id in platform_move_dist:
+				player.y += platform_move_dist[plat_id]
+
+		if game and location == 'game' and in_air:
 			velocity_y += GRAVITY
 			player.y += velocity_y
 
-		landed_on_platform = False
+		landed_this_frame = False
 		for platform in platforms[:]:
 			if platform.colliderect(player):
 				if platform.height == 30:
@@ -247,31 +269,32 @@ def main():
 						pass
 				elif platform.height == 8:
 					player.y = 1000
+					game_over = True
 					break
 				elif platform.height == 12:
-					if velocity_y > 0:
+					if velocity_y > 0 or not in_air:
 						velocity_y = JUMP_FORCE_HIGH * 1.5
 						in_air = True
-				elif velocity_y > 0:
+				elif velocity_y > 0 or not in_air:
 					player.bottom = platform.top
 					velocity_y = 0
 					in_air = False
-					landed_on_platform = True
+					landed_this_frame = True
 
-		if game and location == 'game' and not landed_on_platform:
-			on_platform = False
+		if game and location == 'game' and not landed_this_frame:
+			still_on_platform = False
 			for platform in platforms:
 				if platform.height not in [8, 30]:
 					check_rect = player.copy()
 					check_rect.y += 1
-					check_rect.height = 3
+					check_rect.height = 2
 					if check_rect.colliderect(platform):
-						on_platform = True
+						still_on_platform = True
 						player.bottom = platform.top
 						velocity_y = 0
 						in_air = False
 						break
-			if not on_platform:
+			if not still_on_platform:
 				in_air = True
 
 		if player.y >= screen_height:
