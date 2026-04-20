@@ -131,7 +131,7 @@ def apply_gravity(board):
 	return board
 
 pygame.init()
-screen = pygame.display.set_mode(size:=(700,700))
+screen = pygame.display.set_mode(size:=(700,750))
 pygame.display.set_caption("Connect4")
 clock = pygame.time.Clock()
 
@@ -152,8 +152,9 @@ power_ups = {
 font = get_chinese_font(36)
 small_font = get_chinese_font(24)
 
+BOARD_HEIGHT = 600
 for i in range(7):
-	rect = pygame.Rect((i*100,0), (100,size[1]))
+	rect = pygame.Rect((i*100,0), (100, BOARD_HEIGHT))
 	rects.append(rect)
 
 board = [[" " for _ in range(7)] for i in range(6)]
@@ -280,7 +281,6 @@ while True:
 		highlight_rect = pygame.Rect((col*100, 0), (100, 600))
 		pygame.draw.rect(screen, (255, 100, 100), highlight_rect, 3)
 	
-	BOARD_HEIGHT = 600
 	for red in reds:
 		if red == falling:
 			red.y += 10
@@ -322,45 +322,88 @@ while True:
 	for rect in rects:
 		pygame.draw.rect(screen, (0,0,0), rect, 1)
 	
-	# 绘制道具状态面板
-	panel_rect = pygame.Rect((0, 600), (700, 100))
+	# 绘制道具状态面板（高度从100增加到150）
+	panel_rect = pygame.Rect((0, 600), (700, 150))
 	pygame.draw.rect(screen, (240, 240, 240), panel_rect)
 	pygame.draw.line(screen, (0,0,0), (0, 600), (700, 600), 2)
 	
-	# 显示道具状态
-	swap_text = f"Q: 交换列 {'[已使用]' if power_ups['swap']['used'] else '[可用]'}"
+	# 显示道具状态 - 使用更小的字体，更紧凑的布局
+	swap_text = f"Q: 交换列 {'[已用]' if power_ups['swap']['used'] else '[可用]'}"
 	swap_color = (150, 150, 150) if power_ups['swap']['used'] else (0, 0, 0)
 	if power_ups['swap']['active']:
 		swap_color = (255, 150, 0)
-	swap_surface = font.render(swap_text, True, swap_color)
-	screen.blit(swap_surface, (20, 620))
+	swap_surface = small_font.render(swap_text, True, swap_color)
+	screen.blit(swap_surface, (20, 610))
 	
-	delete_text = f"W: 删除列 {'[已使用]' if power_ups['delete']['used'] else '[可用]'}"
+	delete_text = f"W: 删除列 {'[已用]' if power_ups['delete']['used'] else '[可用]'}"
 	delete_color = (150, 150, 150) if power_ups['delete']['used'] else (0, 0, 0)
 	if power_ups['delete']['active']:
 		delete_color = (255, 150, 0)
-	delete_surface = font.render(delete_text, True, delete_color)
-	screen.blit(delete_surface, (250, 620))
+	delete_surface = small_font.render(delete_text, True, delete_color)
+	screen.blit(delete_surface, (200, 610))
 	
-	push_text = f"E: 大力推动 {'[已使用]' if power_ups['push']['used'] else '[可用]'}"
+	push_text = f"E: 大力推动 {'[已用]' if power_ups['push']['used'] else '[可用]'}"
 	push_color = (150, 150, 150) if power_ups['push']['used'] else (0, 0, 0)
-	push_surface = font.render(push_text, True, push_color)
-	screen.blit(push_surface, (480, 620))
+	push_surface = small_font.render(push_text, True, push_color)
+	screen.blit(push_surface, (380, 610))
 	
-	# 显示当前模式提示
+	# 显示当前回合（右上角）
+	turn_text = f"回合: {'红方' if turn == 'r' else '蓝方'}"
+	turn_surface = small_font.render(turn_text, True, (255, 0, 0) if turn == 'r' else (0, 0, 255))
+	screen.blit(turn_surface, (560, 610))
+	
+	# 显示当前模式提示 - 使用多行显示避免文字过长
 	if power_ups['swap']['active']:
-		mode_text = f"交换模式: 已选择 {len(power_ups['swap']['selected'])}/2 列 (左键选择, 右键取消, 再按Q执行)"
-		mode_surface = font.render(mode_text, True, (255, 150, 0))
-		screen.blit(mode_surface, (20, 660))
+		# 第一行：选择状态
+		line1 = f"交换模式: 已选择 {len(power_ups['swap']['selected'])}/2 列"
+		if power_ups['swap']['selected']:
+			cols = ", ".join([str(c+1) for c in power_ups['swap']['selected']])
+			line1 += f" (列 {cols})"
+		line1_surface = small_font.render(line1, True, (255, 150, 0))
+		screen.blit(line1_surface, (20, 650))
+		
+		# 第二行：操作提示
+		line2 = "操作: 左键选择列, 右键取消选择, 再按Q键执行交换"
+		line2_surface = small_font.render(line2, True, (100, 100, 100))
+		screen.blit(line2_surface, (20, 680))
+		
+		# 第三行：提示
+		line3 = "提示: 需要选择恰好2列才能交换"
+		line3_surface = small_font.render(line3, True, (100, 100, 100))
+		screen.blit(line3_surface, (20, 710))
+		
 	elif power_ups['delete']['active']:
+		# 第一行：选择状态
 		selected_info = f" (已选择列 {power_ups['delete']['selected'] + 1})" if power_ups['delete']['selected'] is not None else ""
-		mode_text = f"删除模式: 左键选择列{selected_info}, 右键取消, 再按W执行"
-		mode_surface = font.render(mode_text, True, (255, 150, 0))
-		screen.blit(mode_surface, (20, 660))
+		line1 = f"删除模式: 左键选择要删除的列{selected_info}"
+		line1_surface = small_font.render(line1, True, (255, 150, 0))
+		screen.blit(line1_surface, (20, 650))
+		
+		# 第二行：操作提示
+		line2 = "操作: 左键选择列, 右键取消选择, 再按W键执行删除"
+		line2_surface = small_font.render(line2, True, (100, 100, 100))
+		screen.blit(line2_surface, (20, 680))
+		
+		# 第三行：警告
+		line3 = "警告: 删除后该列所有棋子将消失"
+		line3_surface = small_font.render(line3, True, (200, 50, 50))
+		screen.blit(line3_surface, (20, 710))
+		
 	else:
-		turn_text = f"当前回合: {'红方' if turn == 'r' else '蓝方'}"
-		turn_surface = font.render(turn_text, True, (255, 0, 0) if turn == 'r' else (0, 0, 255))
-		screen.blit(turn_surface, (20, 660))
+		# 正常模式提示
+		line1 = "正常模式: 点击任意列放置棋子"
+		line1_surface = small_font.render(line1, True, (0, 100, 0))
+		screen.blit(line1_surface, (20, 650))
+		
+		# 第二行：道具使用说明
+		line2 = "道具: 按Q交换列 | 按W删除列 | 按E大力推动"
+		line2_surface = small_font.render(line2, True, (100, 100, 100))
+		screen.blit(line2_surface, (20, 680))
+		
+		# 第三行：提示
+		line3 = "注意: 每种道具单局只能使用一次"
+		line3_surface = small_font.render(line3, True, (100, 100, 100))
+		screen.blit(line3_surface, (20, 710))
 	
 	if has_won_connect4(board):
 		print(('blue' if turn == 'r' else 'red') + ' has won connect4')
