@@ -1,5 +1,5 @@
 import pygame, sys
-from math import sin, cos, tan, pi
+from math import sin, cos, tan, asin, acos, atan, pi
 
 pygame.init()
 screen = pygame.display.set_mode((500,500))
@@ -54,10 +54,32 @@ class Button:
 			self.dynamic_elevation = self.elevation
 			self.top_color = '#475F77'
 
+def format_result(result):
+	result_str = str(result)
+	if 'e' in result_str.lower():
+		parts = result_str.lower().split('e')
+		mantissa = parts[0]
+		exponent = parts[1]
+		if '.' in mantissa:
+			integer_part = mantissa.split('.')[0]
+			decimal_part = mantissa.split('.')[1]
+			if len(decimal_part) > 8:
+				decimal_part = decimal_part[:8]
+				mantissa = integer_part + '.' + decimal_part
+		return mantissa + 'e' + exponent
+	else:
+		if '.' in result_str:
+			integer_part = result_str.split('.')[0]
+			decimal_part = result_str.split('.')[1]
+			if len(decimal_part) > 10:
+				decimal_part = decimal_part[:10]
+				return integer_part + '.' + decimal_part + '...'
+	return result_str
+
 lst = []
 i = 200
 ANS = '0'
-for num, title in enumerate(['AC','ANS','sin(','tan(','cos(','pi','1','2','3','+','-','4','5','6','*','/','7','8','9','**','//','0','(',')','=']):
+for num, title in enumerate(['AC','ANS','sin(','cos(','tan(','asin(','acos(','atan(','pi','.','1','2','3','+','-','4','5','6','*','/','7','8','9','**','//','0','(',')','=']):
 	i += 50 if not num%5 else 0
 	lst.append(Button(title, 50, 40, ((100+(50*(num%5))+(10*(num%5))), i), 6))
 
@@ -83,8 +105,9 @@ while True:
 				veq = ''
 			elif h == '=':
 				try:
-					veq = str(eval(eq))
-					ANS = veq
+					result = eval(eq)
+					veq = format_result(result)
+					ANS = str(result)
 				except Exception as e:
 					veq = 'Error'
 				eq = ''
@@ -92,6 +115,21 @@ while True:
 			elif h == 'ANS':
 				veq += ANS
 				eq += ANS
+			elif h == '.':
+				import re
+				last_num_match = re.search(r'(\d+\.?\d*)$', eq)
+				if last_num_match:
+					last_num = last_num_match.group(1)
+					if '.' not in last_num:
+						eq += h
+						veq += h
+						if len(veq) > 12:
+							veq = veq[1:]
+				else:
+					eq += h
+					veq += h
+					if len(veq) > 12:
+						veq = veq[1:]
 			else:
 				eq += h
 				veq += h
