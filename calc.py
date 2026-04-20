@@ -1,5 +1,5 @@
 import pygame, sys
-from math import sin, cos, tan, asin, acos, atan, pi
+from math import sin, cos, tan, asin, acos, atan, pi, log10, floor
 
 pygame.init()
 screen = pygame.display.set_mode((500,580))
@@ -56,8 +56,11 @@ class Button:
 
 def format_result(result):
 	result_str = str(result)
-	if 'e' in result_str.lower():
-		parts = result_str.lower().split('e')
+	is_negative = result_str.startswith('-')
+	abs_str = result_str[1:] if is_negative else result_str
+	
+	if 'e' in abs_str.lower():
+		parts = abs_str.lower().split('e')
 		mantissa = parts[0]
 		exponent = parts[1]
 		if '.' in mantissa:
@@ -66,14 +69,39 @@ def format_result(result):
 			if len(decimal_part) > 8:
 				decimal_part = decimal_part[:8]
 				mantissa = integer_part + '.' + decimal_part
-		return mantissa + 'e' + exponent
-	else:
-		if '.' in result_str:
-			integer_part = result_str.split('.')[0]
-			decimal_part = result_str.split('.')[1]
-			if len(decimal_part) > 10:
-				decimal_part = decimal_part[:10]
-				return integer_part + '.' + decimal_part + '...'
+		formatted = mantissa + 'e' + exponent
+		return '-' + formatted if is_negative else formatted
+	
+	abs_result = abs(result)
+	
+	if isinstance(result, float) or isinstance(result, int):
+		if abs_result >= 1e8 or (abs_result < 1e-8 and abs_result != 0):
+			if abs_result == 0:
+				return '0'
+			exponent = int(floor(log10(abs_result)))
+			mantissa = abs_result / (10 ** exponent)
+			mantissa_str = f"{mantissa:.8f}"
+			if '.' in mantissa_str:
+				int_part = mantissa_str.split('.')[0]
+				dec_part = mantissa_str.split('.')[1].rstrip('0')
+				if dec_part:
+					if len(dec_part) > 8:
+						dec_part = dec_part[:8]
+					mantissa_str = int_part + '.' + dec_part
+				else:
+					mantissa_str = int_part
+			exponent_sign = '+' if exponent >= 0 else ''
+			formatted = mantissa_str + 'e' + exponent_sign + str(exponent)
+			return '-' + formatted if is_negative else formatted
+	
+	if '.' in abs_str:
+		integer_part = abs_str.split('.')[0]
+		decimal_part = abs_str.split('.')[1]
+		if len(decimal_part) > 10:
+			decimal_part = decimal_part[:10]
+			formatted = integer_part + '.' + decimal_part + '...'
+			return '-' + formatted if is_negative else formatted
+	
 	return result_str
 
 lst = []
