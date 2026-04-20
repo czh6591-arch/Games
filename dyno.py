@@ -42,7 +42,13 @@ while True:
 			pygame.time.set_timer(SPAWNOB,random.randint(500, 2000) if score//10 < 500 else random.randint(300,1500))
 			num = random.choice([30, 50])
 			
-			if score < 1500 and random.choice([True, False, False]):
+			has_air_obstacle = False
+			for obs in obstacles:
+				if obs.y < (screen_height - 80):
+					has_air_obstacle = True
+					break
+			
+			if score < 1500 and not has_air_obstacle and random.choice([True, False, False]):
 				air_y = screen_height - random.randint(130, 150)
 				air_height = random.randint(100, 130)
 				air_obstacle = pygame.Rect((screen_width, air_y), (70, air_height))
