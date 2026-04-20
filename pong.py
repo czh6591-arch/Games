@@ -16,7 +16,7 @@ screen_width, screen_height = (600, 450)
 screen = pygame.display.set_mode((screen_width, screen_height))
 pygame.display.set_caption("Pong!")
 clock = pygame.time.Clock()
-SCORE_FONT = pygame.font.SysFont('comicsans', 20)
+SCORE_FONT = pygame.font.SysFont('microsoftyahei', 20)
 
 # Rectangles
 player1 = pygame.Rect((10, (screen_height//2)-50),(10, 100))
@@ -46,15 +46,24 @@ def move_ball():
 	ball.x += ball_speed_x
 	ball.y += ball_speed_y
 
-	if ball.y <= 0 or ball.y+ball.height >= screen_height:
-		ball_speed_y *= -1
+	if ball.y <= 0:
+		ball.y = 0
+		ball_speed_y = abs(ball_speed_y)
+	elif ball.y + ball.height >= screen_height:
+		ball.y = screen_height - ball.height
+		ball_speed_y = -abs(ball_speed_y)
+	
 	if ball.x <= 0:
 		elapsed_time = (pygame.time.get_ticks() - start_time) / 1000
 		print(f"游戏结束！你的得分：{elapsed_time:.2f} 秒")
 		pygame.quit()
 		sys.exit()
-	elif ball.x+ball.width >= screen_width:
-		ball_speed_x *= -1
+	
+	if ball.x + ball.width >= screen_width:
+		elapsed_time = (pygame.time.get_ticks() - start_time) / 1000
+		print(f"AI 防守失败！你的得分：{elapsed_time:.2f} 秒")
+		pygame.quit()
+		sys.exit()
 
 	if ball.colliderect(player1) and ball_speed_x < 0:
 		if abs(player1.left - ball.right) < 30:
@@ -64,11 +73,11 @@ def move_ball():
 		elif abs(player1.bottom - ball.top) < 30 and ball_speed_y > 0:
 			ball_speed_y *= -1
 	if ball.colliderect(player2) and ball_speed_x > 0:
-		if abs(ball.right - player2.left) < 10:
+		if abs(ball.right - player2.left) < 30:
 			ball_speed_x *= -1
-		elif abs(ball.bottom - player2.top) < 10 and ball_speed_y < 0:
+		elif abs(ball.bottom - player2.top) < 30 and ball_speed_y < 0:
 			ball_speed_y *= -1
-		elif abs(ball.top - player2.bottom) < 10 and ball_speed_y > 0:
+		elif abs(ball.top - player2.bottom) < 30 and ball_speed_y > 0:
 			ball_speed_y *= -1
 
 def move_players():
@@ -82,25 +91,43 @@ def move_players():
 		if player1.y < 0:
 			player1.y = 0
 
-def ai_control():
+def predict_ball_y():
 	if ball_speed_x > 0:
-		target_x = player2.left
-		time_to_target = (target_x - ball.right) / ball_speed_x
-		predicted_y = ball.y + ball_speed_y * time_to_target
-		bounces = int(predicted_y / screen_height)
-		if bounces % 2 == 0:
-			target_y = predicted_y % screen_height
-		else:
-			target_y = screen_height - (predicted_y % screen_height)
-		player2_center = player2.y + player2.height / 2
-		if player2_center < target_y - 2:
-			player2.y += 5
-			if player2.y+player2.height > screen_height:
-				player2.y = screen_height-player2.height
-		elif player2_center > target_y + 2:
-			player2.y -= 5
-			if player2.y < 0:
-				player2.y = 0
+		sim_ball_x = ball.x
+		sim_ball_y = ball.y
+		sim_speed_x = ball_speed_x
+		sim_speed_y = ball_speed_y
+		
+		target_x = player2.left - ball.width
+		
+		while sim_ball_x < target_x:
+			sim_ball_x += sim_speed_x
+			sim_ball_y += sim_speed_y
+			
+			if sim_ball_y <= 0:
+				sim_ball_y = 0
+				sim_speed_y = abs(sim_speed_y)
+			elif sim_ball_y + ball.height >= screen_height:
+				sim_ball_y = screen_height - ball.height
+				sim_speed_y = -abs(sim_speed_y)
+		
+		return sim_ball_y + ball.height / 2
+	else:
+		return ball.y + ball.height / 2
+
+def ai_control():
+	target_y = predict_ball_y()
+	player2_center = player2.y + player2.height / 2
+	ai_speed = 7
+	
+	if player2_center < target_y - 3:
+		player2.y += ai_speed
+		if player2.y + player2.height > screen_height:
+			player2.y = screen_height - player2.height
+	elif player2_center > target_y + 3:
+		player2.y -= ai_speed
+		if player2.y < 0:
+			player2.y = 0
 
 def draw_score():
 	global elapsed_time
